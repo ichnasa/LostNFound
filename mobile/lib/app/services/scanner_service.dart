@@ -1,4 +1,5 @@
-import '../models/ocr_models.dart';
+import 'package:flutter/services.dart';
+import 'package:google_mlkit_document_scanner/google_mlkit_document_scanner.dart';
 
 class ScanOutput {
   const ScanOutput({required this.imagePaths});
@@ -10,7 +11,34 @@ abstract class ScannerService {
   Future<ScanOutput?> scan();
 }
 
-/// Fake sementara agar Anggota 2 bisa menguji form & parser tanpa kamera fisik.
+/// Implementasi nyata memakai Google ML Kit Document Scanner (Android).
+class MlKitScannerService implements ScannerService {
+  @override
+  Future<ScanOutput?> scan() async {
+    final scanner = DocumentScanner(
+      options: DocumentScannerOptions(
+        documentFormats: const {DocumentFormat.jpeg},
+        mode: ScannerMode.full,
+        pageLimit: 1,
+        isGalleryImport: true,
+      ),
+    );
+
+    try {
+      final result = await scanner.scanDocument();
+      final images = result.images ?? const <String>[];
+      if (images.isEmpty) return null;
+      return ScanOutput(imagePaths: images);
+    } on PlatformException catch (e) {
+      if (e.message?.toLowerCase().contains('cancel') ?? false) return null;
+      rethrow;
+    } finally {
+      await scanner.close();
+    }
+  }
+}
+
+/// Fake untuk pengujian unit/widget tanpa kamera fisik.
 class FakeScannerService implements ScannerService {
   FakeScannerService({this.mockPath = 'mock_ktm.jpg'});
   final String? mockPath;
@@ -20,10 +48,4 @@ class FakeScannerService implements ScannerService {
     if (mockPath == null) return null;
     return ScanOutput(imagePaths: [mockPath!]);
   }
-}
-
-// TODO(Anggota 2): Implementasikan MlKitScannerService memakai google_mlkit_document_scanner
-// dan daftarkan di AppBinding saat fitur siap.
-abstract class OcrModelsAnchor {
-  OcrBlock? get unused => null;
 }
