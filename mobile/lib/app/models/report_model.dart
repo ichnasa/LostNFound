@@ -40,32 +40,82 @@ class ReportModel {
   final int? matchScore;
 
   String? get fullImageUrl {
-    if (imageUrl == null || imageUrl!.isEmpty) return null;
-    if (imageUrl!.startsWith('http')) return imageUrl;
-    return '${Env.serverOrigin}/${imageUrl!.replaceFirst(RegExp(r'^/'), '')}';
+    if (imageUrl == null || imageUrl!.trim().isEmpty) return null;
+    if (imageUrl!.startsWith('http://') || imageUrl!.startsWith('https://')) {
+      return imageUrl;
+    }
+    final origin = Env.serverOrigin;
+    if (origin.isEmpty) return null;
+    return '$origin/${imageUrl!.replaceFirst(RegExp(r'^/+'), '')}';
+  }
+
+  bool get isLost => reportType == 'lost';
+  bool get isFound => reportType == 'found';
+
+  ReportModel copyWith({
+    int? id,
+    int? userId,
+    String? reportType,
+    String? title,
+    String? category,
+    String? description,
+    String? location,
+    String? eventDate,
+    String? imageUrl,
+    String? ocrRawText,
+    String? extractedNim,
+    String? extractedOwnerName,
+    String? keywords,
+    String? status,
+    String? reporterName,
+    String? reporterPhone,
+    int? matchScore,
+  }) {
+    return ReportModel(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      reportType: reportType ?? this.reportType,
+      title: title ?? this.title,
+      category: category ?? this.category,
+      description: description ?? this.description,
+      location: location ?? this.location,
+      eventDate: eventDate ?? this.eventDate,
+      imageUrl: imageUrl ?? this.imageUrl,
+      ocrRawText: ocrRawText ?? this.ocrRawText,
+      extractedNim: extractedNim ?? this.extractedNim,
+      extractedOwnerName: extractedOwnerName ?? this.extractedOwnerName,
+      keywords: keywords ?? this.keywords,
+      status: status ?? this.status,
+      reporterName: reporterName ?? this.reporterName,
+      reporterPhone: reporterPhone ?? this.reporterPhone,
+      matchScore: matchScore ?? this.matchScore,
+    );
   }
 
   factory ReportModel.fromJson(Map<String, dynamic> json) => ReportModel(
-        id: int.parse(json['id'].toString()),
-        userId: int.parse(json['user_id'].toString()),
-        reportType: json['report_type'] as String? ?? 'found',
-        title: json['title'] as String? ?? '',
-        category: json['category'] as String? ?? 'lainnya',
-        description: json['description'] as String?,
-        location: json['location'] as String? ?? '',
-        eventDate: json['event_date'] as String? ?? '',
-        imageUrl: json['image_url'] as String?,
-        ocrRawText: json['ocr_raw_text'] as String?,
-        extractedNim: json['extracted_nim'] as String?,
-        extractedOwnerName: json['extracted_owner_name'] as String?,
-        keywords: json['keywords'] as String?,
-        status: json['status'] as String? ?? 'open',
-        reporterName: json['reporter_name'] as String?,
-        reporterPhone: json['reporter_phone'] as String?,
-        matchScore: json['match_score'] != null
-            ? int.tryParse(json['match_score'].toString())
-            : null,
+        id: _asInt(json['id']),
+        userId: _asInt(json['user_id']),
+        reportType: json['report_type']?.toString() ?? 'found',
+        title: json['title']?.toString() ?? '',
+        category: json['category']?.toString() ?? 'lainnya',
+        description: json['description']?.toString(),
+        location: json['location']?.toString() ?? '',
+        eventDate: json['event_date']?.toString() ?? '',
+        imageUrl: json['image_url']?.toString(),
+        ocrRawText: json['ocr_raw_text']?.toString(),
+        extractedNim: json['extracted_nim']?.toString(),
+        extractedOwnerName: json['extracted_owner_name']?.toString(),
+        keywords: json['keywords']?.toString(),
+        status: json['status']?.toString() ?? 'open',
+        reporterName: json['reporter_name']?.toString(),
+        reporterPhone: json['reporter_phone']?.toString(),
+        matchScore: json['match_score'] == null
+            ? null
+            : int.tryParse(json['match_score'].toString()),
       );
+
+  static int _asInt(dynamic value) =>
+      value is int ? value : int.tryParse(value?.toString() ?? '') ?? 0;
 }
 
 class ClaimModel {
@@ -78,6 +128,7 @@ class ClaimModel {
     this.claimerName,
     this.claimerNim,
     this.claimerPhone,
+    this.createdAt,
   });
 
   final int id;
@@ -88,15 +139,20 @@ class ClaimModel {
   final String? claimerName;
   final String? claimerNim;
   final String? claimerPhone;
+  final String? createdAt;
 
   factory ClaimModel.fromJson(Map<String, dynamic> json) => ClaimModel(
-        id: int.parse(json['id'].toString()),
-        reportId: int.parse(json['report_id'].toString()),
-        claimerId: int.parse(json['claimer_id'].toString()),
-        proofDescription: json['proof_description'] as String? ?? '',
-        status: json['status'] as String? ?? 'pending',
-        claimerName: json['claimer_name'] as String?,
-        claimerNim: json['claimer_nim'] as String?,
-        claimerPhone: json['claimer_phone'] as String?,
+        id: _asInt(json['id']),
+        reportId: _asInt(json['report_id']),
+        claimerId: _asInt(json['claimer_id']),
+        proofDescription: json['proof_description']?.toString() ?? '',
+        status: json['status']?.toString() ?? 'pending',
+        claimerName: json['claimer_name']?.toString(),
+        claimerNim: json['claimer_nim']?.toString(),
+        claimerPhone: json['claimer_phone']?.toString(),
+        createdAt: json['created_at']?.toString(),
       );
+
+  static int _asInt(dynamic value) =>
+      value is int ? value : int.tryParse(value?.toString() ?? '') ?? 0;
 }
