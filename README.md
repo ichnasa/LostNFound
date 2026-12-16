@@ -10,7 +10,7 @@ Proyek ini disiapkan dengan arsitektur **Contract-First + Vertical Slice** agar 
 ```text
 Pengguna → Android App (Flutter + GetX) → Google ML Kit (Scanner & OCR)
          → Pengolahan Hasil (Ekstraksi NIM/Nama/Keywords)
-         → REST API (Dio → CodeIgniter 4) → Database (SQLite3 / MySQL)
+         → REST API (Dio → CodeIgniter 4) → Database (MySQL / MariaDB)
 ```
 
 ---
@@ -42,11 +42,15 @@ git checkout feat/mlkit-create      # Anggota 2
 git checkout feat/home-match-claim  # Anggota 3
 ```
 
-### 2. Jalankan Backend (CodeIgniter 4)
+### 2. Jalankan Backend (CodeIgniter 4 + MySQL)
 ```bash
+# Buat database MySQL terlebih dahulu:
+mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS lost_and_found_kampus CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+
 cd backend
 composer install
 cp env.example .env
+# Sesuaikan username/password MySQL di .env bila perlu
 php spark migrate
 php spark db:seed DevSeeder
 php spark serve --host 0.0.0.0 --port 8080

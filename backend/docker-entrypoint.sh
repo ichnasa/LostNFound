@@ -7,9 +7,13 @@ if [ ! -f /var/www/html/.env ]; then
   cat > /var/www/html/.env <<EOF
 CI_ENVIRONMENT = ${CI_ENVIRONMENT:-production}
 app.baseURL = '${APP_BASE_URL:-http://localhost:8080/}'
-database.default.database = ${DB_DATABASE:-database.sqlite}
-database.default.DBDriver = ${DB_DRIVER:-SQLite3}
+database.default.hostname = ${DB_HOST:-127.0.0.1}
+database.default.database = ${DB_DATABASE:-lost_and_found_kampus}
+database.default.username = ${DB_USERNAME:-root}
+database.default.password = ${DB_PASSWORD:-}
+database.default.DBDriver = ${DB_DRIVER:-MySQLi}
 database.default.DBPrefix =
+database.default.port = ${DB_PORT:-3306}
 EOF
 fi
 

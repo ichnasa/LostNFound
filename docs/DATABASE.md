@@ -1,6 +1,6 @@
 # Desain Database — LostNFound
 
-Database relasional (SQLite3 untuk development lokal, MySQL/MariaDB untuk production) dengan 3 tabel utama.
+Database relasional (**MySQL / MariaDB** sebagai default tim, juga kompatibel dengan SQLite3) dengan 3 tabel utama.
 
 ## Tabel `users`
 ```sql
