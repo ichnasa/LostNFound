@@ -18,7 +18,7 @@ class AppBinding extends Bindings {
     Get.put<ScannerService>(FakeScannerService(), permanent: true);
     Get.put<OcrService>(FakeOcrService(), permanent: true);
 
-    // Anggota 3: Reports (ganti Fake -> HttpReportService saat fitur siap)
-    Get.put<ReportService>(FakeReportService(), permanent: true);
+    // Anggota 3: Home, detail, match, dan claim terhubung ke REST API.
+    Get.put<ReportService>(HttpReportService(api: api), permanent: true);
   }
 }
