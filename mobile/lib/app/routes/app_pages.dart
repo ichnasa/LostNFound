@@ -29,8 +29,8 @@ abstract class AppPages {
         Get.lazyPut(
           () => ReportFormController(
             api: Get.find<ApiService>(),
-            scanner: Get.find<ScannerService>(),
-            ocr: Get.find<OcrService>(),
+            scanner: MlKitScannerService(),
+            ocr: MlKitOcrService(),
           ),
         );
       }),
