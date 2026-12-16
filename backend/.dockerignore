@@ -1,0 +1,9 @@
+.env
+vendor/
+writable/logs/*
+writable/cache/*
+writable/session/*
+writable/*.sqlite
+writable/*.db
+public/uploads/*
+.git/
