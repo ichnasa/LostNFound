@@ -100,7 +100,7 @@ void lostNFoundCallbackDispatcher() {
         ),
       );
 
-      final response = await dio.get('matches/check');
+      final response = await dio.get('/matches/check');
       final body = response.data;
       if (body is! Map || body['success'] != true || body['data'] is! List) {
         return false;

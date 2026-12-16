@@ -10,7 +10,7 @@ class Env {
 
     if (kIsWeb) return 'http://localhost:8080/api';
 
-    return 'http://10.204.97.196:8080/api';
+    return 'http://localhost:8080/api';
   }
 
   static String get serverOrigin {

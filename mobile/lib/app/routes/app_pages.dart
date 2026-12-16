@@ -40,14 +40,21 @@ abstract class AppPages {
     GetPage(name: AppRoutes.home, page: () => const HomeView()),
     GetPage(
       name: AppRoutes.detail,
-      page: () => const DetailView(),
+      page: () {
+        final report = Get.arguments as ReportModel?;
+        return DetailView(
+          controllerTag: report != null ? 'report_${report.id}' : null,
+        );
+      },
       binding: BindingsBuilder(() {
+        final report = Get.arguments as ReportModel;
         Get.lazyPut(
           () => DetailController(
-            initial: Get.arguments as ReportModel,
+            initial: report,
             service: Get.find<ReportService>(),
             auth: Get.find<AuthController>(),
           ),
+          tag: 'report_${report.id}',
         );
       }),
     ),

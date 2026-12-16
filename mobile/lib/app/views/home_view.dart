@@ -133,7 +133,10 @@ class _HomeViewState extends State<HomeView> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => Get.toNamed(AppRoutes.reportForm),
+        onPressed: () async {
+          final created = await Get.toNamed(AppRoutes.reportForm);
+          if (created == true && mounted) _applyFilters();
+        },
         icon: const Icon(Icons.add_a_photo_outlined),
         label: const Text('Buat Laporan'),
       ),

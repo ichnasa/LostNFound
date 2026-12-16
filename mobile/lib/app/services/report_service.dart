@@ -67,38 +67,38 @@ class HttpReportService implements ReportService {
     if (status != null && status.isNotEmpty) params['status'] = status;
     if (query != null && query.trim().isNotEmpty) params['q'] = query.trim();
 
-    final body = await api.get('reports', queryParameters: params);
+    final body = await api.get('/reports', queryParameters: params);
     return _asMapList(_data(body)).map(ReportModel.fromJson).toList();
   }
 
   @override
   Future<ReportModel> fetchDetail(int id) async {
-    final body = await api.get('reports/$id');
+    final body = await api.get('/reports/$id');
     return ReportModel.fromJson(_asMap(_data(body)));
   }
 
   @override
   Future<List<ReportModel>> fetchMatches(int id) async {
-    final body = await api.get('reports/$id/matches');
+    final body = await api.get('/reports/$id/matches');
     return _asMapList(_data(body)).map(ReportModel.fromJson).toList();
   }
 
   @override
   Future<ReportModel> updateStatus(int id, String status) async {
-    final body = await api.put('reports/$id', data: {'status': status});
+    final body = await api.put('/reports/$id', data: {'status': status});
     return ReportModel.fromJson(_asMap(_data(body)));
   }
 
   @override
   Future<void> deleteReport(int id) async {
-    final body = await api.delete('reports/$id');
+    final body = await api.delete('/reports/$id');
     _requireSuccess(body);
   }
 
   @override
   Future<void> submitClaim(int reportId, String proof) async {
     final body = await api.post(
-      'reports/$reportId/claims',
+      '/reports/$reportId/claims',
       data: {'proof_description': proof.trim()},
     );
     _requireSuccess(body);
@@ -106,13 +106,13 @@ class HttpReportService implements ReportService {
 
   @override
   Future<List<ClaimModel>> fetchClaims(int reportId) async {
-    final body = await api.get('reports/$reportId/claims');
+    final body = await api.get('/reports/$reportId/claims');
     return _asMapList(_data(body)).map(ClaimModel.fromJson).toList();
   }
 
   @override
   Future<void> verifyClaim(int claimId, String status) async {
-    final body = await api.put('claims/$claimId', data: {'status': status});
+    final body = await api.put('/claims/$claimId', data: {'status': status});
     _requireSuccess(body);
   }
 }

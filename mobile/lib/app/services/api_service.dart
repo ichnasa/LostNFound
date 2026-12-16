@@ -42,20 +42,22 @@ class ApiService {
 
   String? get token => _token;
 
+  String _normalizePath(String path) => path.startsWith('/') ? path : '/$path';
+
   Future<Map<String, dynamic>> get(
     String path, {
     Map<String, dynamic>? queryParameters,
   }) =>
-      _request(() => _dio.get(path, queryParameters: queryParameters));
+      _request(() => _dio.get(_normalizePath(path), queryParameters: queryParameters));
 
   Future<Map<String, dynamic>> post(String path, {dynamic data}) =>
-      _request(() => _dio.post(path, data: data));
+      _request(() => _dio.post(_normalizePath(path), data: data));
 
   Future<Map<String, dynamic>> put(String path, {dynamic data}) =>
-      _request(() => _dio.put(path, data: data));
+      _request(() => _dio.put(_normalizePath(path), data: data));
 
   Future<Map<String, dynamic>> delete(String path) =>
-      _request(() => _dio.delete(path));
+      _request(() => _dio.delete(_normalizePath(path)));
 
   Future<Map<String, dynamic>> _request(
     Future<Response<dynamic>> Function() call,

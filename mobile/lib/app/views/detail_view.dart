@@ -2,12 +2,18 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../controllers/auth_controller.dart';
 import '../controllers/detail_controller.dart';
 import '../models/report_model.dart';
-import '../routes/app_routes.dart';
+import '../services/report_service.dart';
 
 class DetailView extends GetView<DetailController> {
-  const DetailView({super.key});
+  const DetailView({super.key, this.controllerTag});
+
+  final String? controllerTag;
+
+  @override
+  String? get tag => controllerTag;
 
   @override
   Widget build(BuildContext context) {
@@ -272,35 +278,10 @@ class DetailView extends GetView<DetailController> {
   }
 
   Future<void> _showClaimDialog() async {
-    final textController = TextEditingController();
     final submitted = await Get.dialog<bool>(
-      AlertDialog(
-        title: const Text('Ajukan Klaim Barang'),
-        content: TextField(
-          controller: textController,
-          minLines: 3,
-          maxLines: 5,
-          maxLength: 1000,
-          decoration: const InputDecoration(
-            labelText: 'Bukti kepemilikan',
-            hintText: 'Contoh: Sebutkan ciri khusus barang atau informasi yang hanya diketahui pemilik.',
-            border: OutlineInputBorder(),
-            alignLabelWithHint: true,
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Get.back(result: false), child: const Text('Batal')),
-          FilledButton(
-            onPressed: () async {
-              final success = await controller.submitClaim(textController.text);
-              if (success) Get.back(result: true);
-            },
-            child: const Text('Kirim Klaim'),
-          ),
-        ],
-      ),
-    ) ?? false;
-    textController.dispose();
+          _ClaimDialog(onSubmit: controller.submitClaim),
+        ) ??
+        false;
     if (submitted) await controller.refreshAfterMutation();
   }
 
@@ -409,7 +390,26 @@ class _MatchTile extends StatelessWidget {
       subtitle: Text('${report.location}\nSkor kecocokan: ${report.matchScore ?? 0}%'),
       isThreeLine: true,
       trailing: const Icon(Icons.chevron_right),
-      onTap: () => Get.toNamed(AppRoutes.detail, arguments: report),
+      onTap: () {
+        final uniqueTag =
+            'match_${report.id}_${DateTime.now().microsecondsSinceEpoch}';
+        Get.put<DetailController>(
+          DetailController(
+            initial: report,
+            service: Get.find<ReportService>(),
+            auth: Get.find<AuthController>(),
+          ),
+          tag: uniqueTag,
+        );
+        Get.to(
+          () => DetailView(controllerTag: uniqueTag),
+          preventDuplicates: false,
+        )?.whenComplete(() {
+          if (Get.isRegistered<DetailController>(tag: uniqueTag)) {
+            Get.delete<DetailController>(tag: uniqueTag, force: true);
+          }
+        });
+      },
     );
   }
 }
@@ -478,5 +478,56 @@ class _ClaimTile extends StatelessWidget {
       default:
         return 'Menunggu verifikasi';
     }
+  }
+}
+
+class _ClaimDialog extends StatefulWidget {
+  const _ClaimDialog({required this.onSubmit});
+
+  final Future<bool> Function(String proof) onSubmit;
+
+  @override
+  State<_ClaimDialog> createState() => _ClaimDialogState();
+}
+
+class _ClaimDialogState extends State<_ClaimDialog> {
+  final _textController = TextEditingController();
+
+  @override
+  void dispose() {
+    _textController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Ajukan Klaim Barang'),
+      content: TextField(
+        controller: _textController,
+        minLines: 3,
+        maxLines: 5,
+        maxLength: 1000,
+        decoration: const InputDecoration(
+          labelText: 'Bukti kepemilikan',
+          hintText: 'Contoh: Sebutkan ciri khusus barang atau informasi yang hanya diketahui pemilik.',
+          border: OutlineInputBorder(),
+          alignLabelWithHint: true,
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Get.back(result: false),
+          child: const Text('Batal'),
+        ),
+        FilledButton(
+          onPressed: () async {
+            final success = await widget.onSubmit(_textController.text);
+            if (success && mounted) Get.back(result: true);
+          },
+          child: const Text('Kirim Klaim'),
+        ),
+      ],
+    );
   }
 }
