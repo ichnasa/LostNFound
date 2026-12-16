@@ -7,7 +7,10 @@ class Env {
 
   static String get baseUrl {
     if (_envBaseUrl.isNotEmpty) return _envBaseUrl;
-    return kIsWeb ? 'http://localhost:8080/api' : 'http://10.0.2.2:8080/api';
+
+    if (kIsWeb) return 'http://localhost:8080/api';
+
+    return 'http://10.204.97.196:8080/api';
   }
 
   static String get serverOrigin {
