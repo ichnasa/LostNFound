@@ -18,19 +18,66 @@ class ReportController extends BaseApiController
             return $this->respondError('Tidak terotorisasi. Silakan login terlebih dahulu.', [], 401);
         }
 
-        $data = $this->getRequestData();
+        $raw = $this->getRequestData();
+        $data = [
+            'report_type'          => trim((string) ($raw['report_type'] ?? '')),
+            'title'                => trim((string) ($raw['title'] ?? '')),
+            'category'             => trim((string) ($raw['category'] ?? '')),
+            'location'             => trim((string) ($raw['location'] ?? '')),
+            'description'          => isset($raw['description']) ? trim((string) $raw['description']) : null,
+            'event_date'           => trim((string) ($raw['event_date'] ?? '')),
+            'ocr_raw_text'         => $raw['ocr_raw_text'] ?? null,
+            'extracted_nim'        => trim((string) ($raw['extracted_nim'] ?? '')),
+            'extracted_owner_name' => trim((string) ($raw['extracted_owner_name'] ?? '')),
+            'keywords'             => trim((string) ($raw['keywords'] ?? '')),
+        ];
         $rules = [
-            'report_type' => 'required|in_list[lost,found]',
-            'title'       => 'required|min_length[3]|max_length[150]',
-            'category'    => 'permit_empty|in_list[identitas,elektronik,buku_dokumen,aksesoris,lainnya]',
-            'location'    => 'required|min_length[2]|max_length[150]',
-            'event_date'  => 'permit_empty|max_length[30]',
+            'report_type'          => 'required|in_list[lost,found]',
+            'title'                => 'required|min_length[3]|max_length[150]',
+            'category'             => 'permit_empty|in_list[identitas,elektronik,buku_dokumen,aksesoris,lainnya]',
+            'location'             => 'required|min_length[2]|max_length[150]',
+            'description'          => 'permit_empty|max_length[2000]',
+            'event_date'           => 'permit_empty|max_length[30]',
+            'extracted_nim'        => 'permit_empty|max_length[30]',
+            'extracted_owner_name' => 'permit_empty|max_length[100]',
+            'keywords'             => 'permit_empty|max_length[255]',
+        ];
+        $messages = [
+            'report_type' => [
+                'required' => 'Jenis laporan wajib dipilih.',
+                'in_list'  => 'Jenis laporan harus lost atau found.',
+            ],
+            'title' => [
+                'required'   => 'Judul barang wajib diisi.',
+                'min_length' => 'Judul barang minimal 3 karakter.',
+                'max_length' => 'Judul barang maksimal 150 karakter.',
+            ],
+            'category' => [
+                'in_list' => 'Kategori barang tidak valid.',
+            ],
+            'location' => [
+                'required'   => 'Lokasi wajib diisi.',
+                'min_length' => 'Lokasi minimal 2 karakter.',
+                'max_length' => 'Lokasi maksimal 150 karakter.',
+            ],
+            'description' => [
+                'max_length' => 'Deskripsi maksimal 2000 karakter.',
+            ],
+            'extracted_nim' => [
+                'max_length' => 'NIM maksimal 30 karakter.',
+            ],
+            'extracted_owner_name' => [
+                'max_length' => 'Nama pemilik maksimal 100 karakter.',
+            ],
+            'keywords' => [
+                'max_length' => 'Kata kunci maksimal 255 karakter.',
+            ],
         ];
 
         $validation = service('validation');
-        $validation->setRules($rules);
+        $validation->setRules($rules, $messages);
         if (! $validation->run($data)) {
-            return $this->respondError('Validasi laporan gagal', $validation->getErrors(), 400);
+            return $this->respondError('Validasi laporan gagal.', $validation->getErrors(), 422);
         }
 
         $uploadResult = $this->handleImageUpload();
@@ -206,6 +253,15 @@ class ReportController extends BaseApiController
             $report = $this->sanitizePublicReport($report);
         }
 
+        if ($user !== null) {
+            $myClaim = (new \App\Models\ClaimModel())
+                ->where('report_id', $id)
+                ->where('claimer_id', $user['id'])
+                ->orderBy('id', 'DESC')
+                ->first();
+            $report['my_claim_status'] = $myClaim['status'] ?? null;
+        }
+
         return $this->respondSuccess($report, 'Detail laporan berhasil dimuat.');
     }
 
@@ -222,8 +278,8 @@ class ReportController extends BaseApiController
         if ($report === null) {
             return $this->respondError('Laporan tidak ditemukan.', [], 404);
         }
-        if (! $this->canManageReport($user, $report)) {
-            return $this->respondError('Anda tidak memiliki izin untuk mengubah laporan ini.', [], 403);
+        if (! $this->isReportOwner($user, $report)) {
+            return $this->respondError('Hanya pembuat laporan yang dapat mengubah laporan ini.', [], 403);
         }
 
         $input = $this->getRequestData();
@@ -237,11 +293,26 @@ class ReportController extends BaseApiController
             return $this->respondError('Tidak ada data yang dapat diperbarui.', [], 422);
         }
 
-        if (isset($data['title']) && trim((string) $data['title']) === '') {
-            return $this->respondError('Judul laporan tidak boleh kosong.', ['title' => 'Judul wajib diisi.'], 422);
+        if (isset($data['title'])) {
+            $data['title'] = trim((string) $data['title']);
+            $titleLen = mb_strlen($data['title']);
+            if ($titleLen < 3 || $titleLen > 150) {
+                return $this->respondError('Judul laporan harus 3-150 karakter.', ['title' => 'Judul minimal 3 dan maksimal 150 karakter.'], 422);
+            }
         }
-        if (isset($data['location']) && trim((string) $data['location']) === '') {
-            return $this->respondError('Lokasi laporan tidak boleh kosong.', ['location' => 'Lokasi wajib diisi.'], 422);
+        if (isset($data['location'])) {
+            $data['location'] = trim((string) $data['location']);
+            $locLen = mb_strlen($data['location']);
+            if ($locLen < 2 || $locLen > 150) {
+                return $this->respondError('Lokasi laporan harus 2-150 karakter.', ['location' => 'Lokasi minimal 2 dan maksimal 150 karakter.'], 422);
+            }
+        }
+        if (array_key_exists('description', $data)) {
+            $desc = $data['description'] === null ? '' : trim((string) $data['description']);
+            if (mb_strlen($desc) > 2000) {
+                return $this->respondError('Deskripsi maksimal 2000 karakter.', ['description' => 'Deskripsi maksimal 2000 karakter.'], 422);
+            }
+            $data['description'] = $desc === '' ? null : $desc;
         }
         if (isset($data['category']) && ! in_array($data['category'], ['identitas', 'elektronik', 'buku_dokumen', 'aksesoris', 'lainnya'], true)) {
             return $this->respondError('Kategori laporan tidak valid.', ['category' => 'Pilih kategori yang tersedia.'], 422);
@@ -267,8 +338,8 @@ class ReportController extends BaseApiController
         if ($report === null) {
             return $this->respondError('Laporan tidak ditemukan.', [], 404);
         }
-        if (! $this->canManageReport($user, $report)) {
-            return $this->respondError('Anda tidak memiliki izin untuk menghapus laporan ini.', [], 403);
+        if (! $this->isReportOwner($user, $report)) {
+            return $this->respondError('Hanya pembuat laporan yang dapat menghapus laporan ini.', [], 403);
         }
 
         $model->delete($id);
@@ -419,9 +490,14 @@ class ReportController extends BaseApiController
         return $report;
     }
 
+    protected function isReportOwner(array $user, array $report): bool
+    {
+        return (int) $user['id'] === (int) $report['user_id'];
+    }
+
     protected function canManageReport(array $user, array $report): bool
     {
-        return ($user['role'] ?? '') === 'admin' || (int) $user['id'] === (int) $report['user_id'];
+        return ($user['role'] ?? '') === 'admin' || $this->isReportOwner($user, $report);
     }
 
     protected function normalizeText(string $value): string

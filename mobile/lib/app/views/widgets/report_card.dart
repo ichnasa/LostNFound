@@ -1,5 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:shimmer/shimmer.dart';
 
 import '../../models/report_model.dart';
 
@@ -134,14 +136,27 @@ class _ReportThumbnail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final shimmerPlaceholder = Shimmer.fromColors(
+      baseColor: colorScheme.surfaceContainerHighest,
+      highlightColor: colorScheme.surfaceContainerLow,
+      child: Container(
+        width: 88,
+        height: 96,
+        decoration: BoxDecoration(
+          color: colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(10),
+        ),
+      ),
+    );
     final placeholder = Container(
       width: 88,
       height: 96,
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        color: colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(10),
       ),
-      child: const Icon(Icons.inventory_2_outlined, size: 32),
+      child: const Icon(LucideIcons.package, size: 30),
     );
     if (imageUrl == null || imageUrl!.isEmpty) return placeholder;
     return ClipRRect(
@@ -151,8 +166,8 @@ class _ReportThumbnail extends StatelessWidget {
         width: 88,
         height: 96,
         fit: BoxFit.cover,
-        placeholder: (_, __) => placeholder,
-        errorWidget: (_, __, ___) => placeholder,
+        placeholder: (_, _) => shimmerPlaceholder,
+        errorWidget: (_, _, _) => placeholder,
       ),
     );
   }

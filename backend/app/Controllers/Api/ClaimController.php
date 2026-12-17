@@ -66,6 +66,9 @@ class ClaimController extends BaseApiController
         if (mb_strlen($proof) < 10) {
             return $this->respondError('Bukti kepemilikan terlalu singkat.', ['proof_description' => 'Masukkan penjelasan minimal 10 karakter.'], 422);
         }
+        if (mb_strlen($proof) > 1000) {
+            return $this->respondError('Bukti kepemilikan terlalu panjang.', ['proof_description' => 'Penjelasan maksimal 1000 karakter.'], 422);
+        }
 
         $claimModel = new ClaimModel();
         $existing = $claimModel

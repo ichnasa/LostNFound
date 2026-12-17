@@ -42,12 +42,20 @@ class AuthController extends BaseApiController
             $errors['password'] = 'Password minimal 8 karakter.';
         }
 
-        if (strlen($nim) > 30) {
-            $errors['nim'] = 'NIM maksimal 30 karakter.';
+        if ($nim !== '') {
+            if (strlen($nim) > 30) {
+                $errors['nim'] = 'NIM maksimal 30 karakter.';
+            } elseif (! preg_match('/^[A-Za-z0-9\-]{5,30}$/', $nim)) {
+                $errors['nim'] = 'NIM harus 5-30 karakter huruf/angka.';
+            }
         }
 
-        if (strlen($phone) > 20) {
-            $errors['phone'] = 'Nomor telepon maksimal 20 karakter.';
+        if ($phone !== '') {
+            if (strlen($phone) > 20) {
+                $errors['phone'] = 'Nomor telepon maksimal 20 karakter.';
+            } elseif (! preg_match('/^[0-9+\-\s()]{8,20}$/', $phone)) {
+                $errors['phone'] = 'Format nomor telepon tidak valid (8-20 digit).';
+            }
         }
 
         if ($errors !== []) {

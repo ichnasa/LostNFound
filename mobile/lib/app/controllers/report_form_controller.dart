@@ -28,10 +28,10 @@ class ReportFormController extends GetxController {
   final isScanning = false.obs;
   final isSubmitting = false.obs;
   final showBoxes = true.obs;
-  final maskSensitive = true.obs;
 
   final scanResult = Rxn<OcrScanResult>();
-  final sensitiveIndices = <int>{}.obs;
+
+  final formKey = GlobalKey<FormState>();
 
   final titleC = TextEditingController();
   final locationC = TextEditingController();
@@ -53,7 +53,6 @@ class ReportFormController extends GetxController {
       rawOcrC.text = result.rawText;
 
       final extracted = OcrParser.parse(result);
-      sensitiveIndices.assignAll(extracted.sensitiveBlockIndices);
 
       if (titleC.text.trim().isEmpty && extracted.suggestedTitle.isNotEmpty) {
         titleC.text = extracted.suggestedTitle;
@@ -84,13 +83,32 @@ class ReportFormController extends GetxController {
   }
 
   Future<void> submit() async {
-    if (titleC.text.trim().length < 3 || locationC.text.trim().length < 2) {
-      _notify(
-        'Validasi',
-        'Judul (min. 3 huruf) dan lokasi wajib diisi.',
-        backgroundColor: Colors.orange,
-      );
-      return;
+    if (isSubmitting.value) return;
+
+    final formState = formKey.currentState;
+    if (formState != null) {
+      if (!formState.validate()) {
+        _notify(
+          'Validasi',
+          'Periksa kembali kolom bertanda merah sebelum mengirim.',
+          backgroundColor: Colors.orange,
+        );
+        return;
+      }
+    } else {
+      final title = titleC.text.trim();
+      final location = locationC.text.trim();
+      if (title.length < 3 ||
+          title.length > 150 ||
+          location.length < 2 ||
+          location.length > 150) {
+        _notify(
+          'Validasi',
+          'Judul (3-150 huruf) dan lokasi (2-150 huruf) wajib diisi.',
+          backgroundColor: Colors.orange,
+        );
+        return;
+      }
     }
 
     isSubmitting.value = true;
@@ -108,7 +126,9 @@ class ReportFormController extends GetxController {
       };
 
       final imagePath = scanResult.value?.imagePath;
-      if (imagePath != null && imagePath.isNotEmpty && File(imagePath).existsSync()) {
+      if (imagePath != null &&
+          imagePath.isNotEmpty &&
+          File(imagePath).existsSync()) {
         fields['image'] = await dio.MultipartFile.fromFile(
           imagePath,
           filename: 'scan_${DateTime.now().millisecondsSinceEpoch}.jpg',

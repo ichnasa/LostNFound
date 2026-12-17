@@ -11,10 +11,6 @@ class OcrParser {
     r'(?:NAMA|NAME)\s*[:\-]\s*([A-Za-z.\s]{3,50})',
     caseSensitive: false,
   );
-  static final _sensitiveLabelRegex = RegExp(
-    r'\b(NIK|ALAMAT|TEMPAT/?TGL\s*LAHIR|TTL|AGAMA|PEKERJAAN|STATUS\s*PERKAWINAN)\b',
-    caseSensitive: false,
-  );
 
   static const _stopWords = {
     'dan',
@@ -42,7 +38,6 @@ class OcrParser {
     final category = _detectCategory(text, nim);
     final keywords = _extractKeywords(text, nim, ownerName);
     final title = _suggestTitle(text, category, nim, ownerName);
-    final sensitiveIndices = _detectSensitiveBlocks(result.blocks);
 
     return ExtractedEntity(
       suggestedTitle: title,
@@ -50,7 +45,6 @@ class OcrParser {
       nim: nim,
       ownerName: ownerName,
       keywords: keywords,
-      sensitiveBlockIndices: sensitiveIndices,
     );
   }
 
@@ -142,16 +136,5 @@ class OcrParser {
       if (set.length >= 12) break;
     }
     return set.toList();
-  }
-
-  static Set<int> _detectSensitiveBlocks(List<OcrBlock> blocks) {
-    final indices = <int>{};
-    for (var i = 0; i < blocks.length; i++) {
-      final txt = blocks[i].text;
-      if (_nikRegex.hasMatch(txt) || _sensitiveLabelRegex.hasMatch(txt)) {
-        indices.add(i);
-      }
-    }
-    return indices;
   }
 }

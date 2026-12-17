@@ -43,10 +43,7 @@ class BackgroundService {
 
     if (_scheduled) return;
 
-    await Workmanager().initialize(
-      lostNFoundCallbackDispatcher,
-      isInDebugMode: kDebugMode,
-    );
+    await Workmanager().initialize(lostNFoundCallbackDispatcher);
 
     await Workmanager().registerPeriodicTask(
       _uniqueTaskName,

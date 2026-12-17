@@ -19,6 +19,7 @@ class ReportModel {
     this.reporterName,
     this.reporterPhone,
     this.matchScore,
+    this.myClaimStatus,
   });
 
   final int id;
@@ -38,6 +39,7 @@ class ReportModel {
   final String? reporterName;
   final String? reporterPhone;
   final int? matchScore;
+  final String? myClaimStatus;
 
   String? get fullImageUrl {
     if (imageUrl == null || imageUrl!.trim().isEmpty) return null;
@@ -70,6 +72,7 @@ class ReportModel {
     String? reporterName,
     String? reporterPhone,
     int? matchScore,
+    String? myClaimStatus,
   }) {
     return ReportModel(
       id: id ?? this.id,
@@ -89,6 +92,7 @@ class ReportModel {
       reporterName: reporterName ?? this.reporterName,
       reporterPhone: reporterPhone ?? this.reporterPhone,
       matchScore: matchScore ?? this.matchScore,
+      myClaimStatus: myClaimStatus ?? this.myClaimStatus,
     );
   }
 
@@ -112,6 +116,7 @@ class ReportModel {
         matchScore: json['match_score'] == null
             ? null
             : int.tryParse(json['match_score'].toString()),
+        myClaimStatus: json['my_claim_status']?.toString(),
       );
 
   static int _asInt(dynamic value) =>

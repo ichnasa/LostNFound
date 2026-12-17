@@ -13,9 +13,24 @@ class ApiException implements Exception {
     // Ambil pesan dari response backend jika tersedia.
     if (data is Map<String, dynamic>) {
       final serverMessage = data['message'];
+      final fieldErrors = data['errors'];
+      String? firstDetail;
+
+      if (fieldErrors is Map && fieldErrors.isNotEmpty) {
+        final firstValue = fieldErrors.values.first;
+        if (firstValue is String && firstValue.trim().isNotEmpty) {
+          firstDetail = firstValue.trim();
+        }
+      }
 
       if (serverMessage is String && serverMessage.isNotEmpty) {
-        return ApiException(serverMessage, statusCode: code);
+        final message = firstDetail != null && !serverMessage.contains(firstDetail)
+            ? '$serverMessage $firstDetail'
+            : serverMessage;
+        return ApiException(message, statusCode: code);
+      }
+      if (firstDetail != null) {
+        return ApiException(firstDetail, statusCode: code);
       }
     }
 

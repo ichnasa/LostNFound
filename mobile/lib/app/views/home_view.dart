@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:shimmer/shimmer.dart';
 
 import '../controllers/auth_controller.dart';
 import '../models/report_model.dart';
@@ -62,12 +64,29 @@ class _HomeViewState extends State<HomeView> {
     }
   }
 
+  Future<void> _confirmAndLogout() async {
+    final confirmed = await Get.dialog<bool>(
+          AlertDialog(
+            title: const Text('Keluar dari akun?'),
+            content: const Text('Anda perlu login kembali untuk membuat laporan atau mengajukan klaim.'),
+            actions: [
+              TextButton(
+                onPressed: () => Get.back(result: false),
+                child: const Text('Batal'),
+              ),
+              FilledButton(
+                onPressed: () => Get.back(result: true),
+                child: const Text('Keluar'),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+    if (!confirmed) return;
 
-  Future<void> _logout() async {
     try {
       await BackgroundService.instance.cancelAndClearSession();
     } catch (error) {
-      // Logout tetap dilanjutkan meskipun WorkManager gagal dibatalkan.
       debugPrint('Pembersihan sesi background dilewati: $error');
     }
     await _auth.logout();
@@ -83,7 +102,9 @@ class _HomeViewState extends State<HomeView> {
   }
 
   void _applyFilters() {
-    setState(() => _futureReports = _loadReports());
+    setState(() {
+      _futureReports = _loadReports();
+    });
   }
 
   void _onSearchChanged(String _) {
@@ -93,7 +114,9 @@ class _HomeViewState extends State<HomeView> {
 
   Future<void> _refresh() async {
     final future = _loadReports();
-    setState(() => _futureReports = future);
+    setState(() {
+      _futureReports = future;
+    });
     try {
       await future;
     } catch (_) {
@@ -127,8 +150,8 @@ class _HomeViewState extends State<HomeView> {
         actions: [
           IconButton(
             tooltip: 'Keluar',
-            icon: const Icon(Icons.logout),
-            onPressed: _logout,
+            icon: const Icon(LucideIcons.logOut),
+            onPressed: _confirmAndLogout,
           ),
         ],
       ),
@@ -137,18 +160,19 @@ class _HomeViewState extends State<HomeView> {
           final created = await Get.toNamed(AppRoutes.reportForm);
           if (created == true && mounted) _applyFilters();
         },
-        icon: const Icon(Icons.add_a_photo_outlined),
+        icon: const Icon(LucideIcons.scanLine),
         label: const Text('Buat Laporan'),
       ),
       body: Column(
         children: [
+          _buildUserBanner(context),
           _buildSearchAndFilters(context),
           Expanded(
             child: FutureBuilder<List<ReportModel>>(
               future: _futureReports,
               builder: (context, snapshot) {
                 if (snapshot.connectionState != ConnectionState.done) {
-                  return const Center(child: CircularProgressIndicator());
+                  return const _ReportsSkeletonList();
                 }
                 if (snapshot.hasError) {
                   return RefreshIndicator(
@@ -156,9 +180,9 @@ class _HomeViewState extends State<HomeView> {
                     child: ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
                       children: [
-                        const SizedBox(height: 70),
+                        const SizedBox(height: 60),
                         SizedBox(
-                          height: 260,
+                          height: 280,
                           child: ErrorView(
                             message: snapshot.error.toString(),
                             onRetry: _applyFilters,
@@ -207,6 +231,56 @@ class _HomeViewState extends State<HomeView> {
     );
   }
 
+  Widget _buildUserBanner(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Obx(() {
+      final user = _auth.currentUser.value;
+      if (user == null) return const SizedBox.shrink();
+      final isAdmin = user.role == 'admin';
+      return Container(
+        width: double.infinity,
+        color: scheme.primaryContainer.withValues(alpha: 0.45),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Row(
+          children: [
+            Icon(
+              isAdmin ? LucideIcons.shieldCheck : LucideIcons.circleUserRound,
+              size: 18,
+              color: scheme.primary,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                user.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(
+                color: isAdmin ? scheme.tertiaryContainer : scheme.secondaryContainer,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                isAdmin ? 'Admin' : 'Mahasiswa',
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: isAdmin
+                          ? scheme.onTertiaryContainer
+                          : scheme.onSecondaryContainer,
+                    ),
+              ),
+            ),
+          ],
+        ),
+      );
+    });
+  }
+
   bool get _hasActiveFilter =>
       _searchController.text.trim().isNotEmpty ||
       _selectedType != null ||
@@ -215,33 +289,36 @@ class _HomeViewState extends State<HomeView> {
 
   Widget _buildSearchAndFilters(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          TextField(
-            controller: _searchController,
-            onChanged: _onSearchChanged,
-            textInputAction: TextInputAction.search,
-            onSubmitted: (_) {
-              _searchDebounce?.cancel();
-              _applyFilters();
-            },
-            decoration: InputDecoration(
-              hintText: 'Cari judul, lokasi, NIM, atau kata kunci...',
-              prefixIcon: const Icon(Icons.search),
-              suffixIcon: _searchController.text.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: 'Hapus pencarian',
-                      onPressed: () {
-                        _searchController.clear();
-                        _applyFilters();
-                      },
-                      icon: const Icon(Icons.close),
-                    ),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-              contentPadding: const EdgeInsets.symmetric(vertical: 12),
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: _searchController,
+            builder: (context, value, _) => TextField(
+              controller: _searchController,
+              onChanged: _onSearchChanged,
+              textInputAction: TextInputAction.search,
+              onSubmitted: (_) {
+                _searchDebounce?.cancel();
+                _applyFilters();
+              },
+              decoration: InputDecoration(
+                hintText: 'Cari judul, lokasi, NIM, atau kata kunci...',
+                prefixIcon: const Icon(LucideIcons.search),
+                suffixIcon: value.text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Hapus pencarian',
+                        onPressed: () {
+                          _searchDebounce?.cancel();
+                          _searchController.clear();
+                          _applyFilters();
+                        },
+                        icon: const Icon(LucideIcons.x),
+                      ),
+                contentPadding: const EdgeInsets.symmetric(vertical: 12),
+              ),
             ),
           ),
           const SizedBox(height: 10),
@@ -262,13 +339,13 @@ class _HomeViewState extends State<HomeView> {
             children: [
               Expanded(
                 child: DropdownButtonFormField<String?>(
-                  value: _selectedCategory,
+                  key: ValueKey('cat_$_selectedCategory'),
+                  initialValue: _selectedCategory,
                   isExpanded: true,
                   decoration: const InputDecoration(
                     labelText: 'Kategori',
-                    prefixIcon: Icon(Icons.category_outlined),
+                    prefixIcon: Icon(LucideIcons.tag, size: 18),
                     isDense: true,
-                    border: OutlineInputBorder(),
                   ),
                   items: const [
                     DropdownMenuItem<String?>(value: null, child: Text('Semua kategori')),
@@ -289,13 +366,13 @@ class _HomeViewState extends State<HomeView> {
               const SizedBox(width: 8),
               Expanded(
                 child: DropdownButtonFormField<String?>(
-                  value: _selectedStatus,
+                  key: ValueKey('status_$_selectedStatus'),
+                  initialValue: _selectedStatus,
                   isExpanded: true,
                   decoration: const InputDecoration(
                     labelText: 'Status',
-                    prefixIcon: Icon(Icons.flag_outlined),
+                    prefixIcon: Icon(LucideIcons.flag, size: 18),
                     isDense: true,
-                    border: OutlineInputBorder(),
                   ),
                   items: const [
                     DropdownMenuItem<String?>(value: null, child: Text('Semua status')),
@@ -334,6 +411,56 @@ class _HomeViewState extends State<HomeView> {
   }
 }
 
+class _ReportsSkeletonList extends StatelessWidget {
+  const _ReportsSkeletonList();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Shimmer.fromColors(
+      baseColor: scheme.surfaceContainerHighest,
+      highlightColor: scheme.surfaceContainerLow,
+      child: ListView.builder(
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 100),
+        itemCount: 4,
+        itemBuilder: (context, index) => Card(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 88,
+                  height: 96,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(height: 16, width: 130, color: Colors.white),
+                      const SizedBox(height: 10),
+                      Container(height: 18, width: double.infinity, color: Colors.white),
+                      const SizedBox(height: 8),
+                      Container(height: 12, width: 160, color: Colors.white),
+                      const SizedBox(height: 6),
+                      Container(height: 12, width: 120, color: Colors.white),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _EmptyReportsView extends StatelessWidget {
   const _EmptyReportsView({required this.hasFilter, required this.onReset});
 
@@ -347,7 +474,7 @@ class _EmptyReportsView extends StatelessWidget {
       children: [
         const SizedBox(height: 90),
         Icon(
-          Icons.search_off_outlined,
+          LucideIcons.searchX,
           size: 64,
           color: Theme.of(context).colorScheme.outline,
         ),

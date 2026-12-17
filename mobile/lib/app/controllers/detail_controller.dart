@@ -29,9 +29,12 @@ class DetailController extends GetxController {
 
   bool get isAdmin => currentUser?.role == 'admin';
 
-  bool get isOwner => currentUser?.id == report.value.userId;
+  bool get isOwner =>
+      currentUser != null && currentUser!.id == report.value.userId;
 
   bool get canManage => isAdmin || isOwner;
+
+  bool get hadRejectedClaim => report.value.myClaimStatus == 'rejected';
 
   bool get canSubmitClaim =>
       currentUser != null &&
@@ -44,6 +47,7 @@ class DetailController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    hasPendingClaim.value = report.value.myClaimStatus == 'pending';
     refreshDetail();
   }
 
@@ -51,6 +55,9 @@ class DetailController extends GetxController {
     try {
       final updated = await service.fetchDetail(report.value.id);
       report.value = updated;
+      if (updated.myClaimStatus != null) {
+        hasPendingClaim.value = updated.myClaimStatus == 'pending';
+      }
       await loadMatches();
       if (canManage) await loadClaims();
     } catch (error) {
@@ -88,6 +95,10 @@ class DetailController extends GetxController {
     final normalizedProof = proof.trim();
     if (normalizedProof.length < 10) {
       Get.snackbar('Bukti belum cukup', 'Jelaskan bukti kepemilikan minimal 10 karakter.');
+      return false;
+    }
+    if (normalizedProof.length > 1000) {
+      Get.snackbar('Bukti terlalu panjang', 'Penjelasan maksimal 1000 karakter.');
       return false;
     }
     if (!canSubmitClaim) {
@@ -134,8 +145,8 @@ class DetailController extends GetxController {
   }
 
   Future<bool> updateStatus(String status) async {
-    if (!canManage) {
-      Get.snackbar('Akses ditolak', 'Anda tidak memiliki izin untuk mengubah status.');
+    if (!isOwner) {
+      Get.snackbar('Akses ditolak', 'Hanya pembuat laporan yang dapat mengubah status.');
       return false;
     }
 
@@ -152,16 +163,45 @@ class DetailController extends GetxController {
     }
   }
 
+  Future<bool> updateReportDetails({
+    required String title,
+    required String category,
+    required String location,
+    String? description,
+  }) async {
+    if (!isOwner) {
+      Get.snackbar('Akses ditolak', 'Hanya pembuat laporan yang dapat mengubah laporan.');
+      return false;
+    }
+
+    isUpdating.value = true;
+    try {
+      report.value = await service.updateReport(
+        report.value.id,
+        title: title,
+        category: category,
+        location: location,
+        description: description,
+      );
+      Get.snackbar('Berhasil', 'Detail laporan diperbarui.');
+      return true;
+    } catch (error) {
+      _showError(error, title: 'Gagal memperbarui laporan');
+      return false;
+    } finally {
+      isUpdating.value = false;
+    }
+  }
+
   Future<bool> deleteReport() async {
-    if (!canManage) {
-      Get.snackbar('Akses ditolak', 'Anda tidak memiliki izin untuk menghapus laporan.');
+    if (!isOwner) {
+      Get.snackbar('Akses ditolak', 'Hanya pembuat laporan yang dapat menghapus laporan.');
       return false;
     }
 
     isDeleting.value = true;
     try {
       await service.deleteReport(report.value.id);
-      Get.snackbar('Berhasil', 'Laporan berhasil dihapus.');
       return true;
     } catch (error) {
       _showError(error, title: 'Gagal menghapus laporan');

@@ -6,7 +6,6 @@ class OcrBlock {
     required this.width,
     required this.height,
     this.lineCount = 1,
-    this.isSensitive = false,
   });
 
   final String text;
@@ -15,7 +14,6 @@ class OcrBlock {
   final double width;
   final double height;
   final int lineCount;
-  final bool isSensitive;
 }
 
 class OcrScanResult {
@@ -41,7 +39,6 @@ class ExtractedEntity {
     this.nim,
     this.ownerName,
     this.keywords = const [],
-    this.sensitiveBlockIndices = const {},
   });
 
   final String suggestedTitle;
@@ -49,7 +46,6 @@ class ExtractedEntity {
   final String? nim;
   final String? ownerName;
   final List<String> keywords;
-  final Set<int> sensitiveBlockIndices;
 
   String get keywordsJoined => keywords.join(',');
 }

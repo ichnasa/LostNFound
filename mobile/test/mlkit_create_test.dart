@@ -13,7 +13,7 @@ void main() {
   tearDown(Get.reset);
 
   group('OcrParser (Pengolahan Hasil ML Kit)', () {
-    test('mengekstrak NIM, nama, kategori identitas, dan blok sensitif', () {
+    test('mengekstrak NIM, nama, dan kategori identitas', () {
       const scan = OcrScanResult(
         imagePath: '/tmp/ktm.jpg',
         rawText:
@@ -35,7 +35,6 @@ void main() {
       expect(entity.suggestedCategory, 'identitas');
       expect(entity.suggestedTitle, 'KTM - Budi Santoso');
       expect(entity.keywords, containsAll(['2311016210001', 'budi', 'santoso']));
-      expect(entity.sensitiveBlockIndices, containsAll([3, 4]));
     });
 
     test('mendeteksi kategori buku_dokumen dan elektronik', () {
@@ -77,7 +76,6 @@ void main() {
       expect(controller.ownerNameC.text, 'Budi Dev');
       expect(controller.category.value, 'identitas');
       expect(controller.titleC.text, 'KTM - Budi Dev');
-      expect(controller.sensitiveIndices, contains(3));
       expect(controller.isScanning.value, isFalse);
       expect(notes, ['OCR Selesai']);
       controller.onClose();
@@ -135,7 +133,6 @@ void main() {
       expect(find.text('2311016210001'), findsOneWidget);
       expect(find.text('Budi Dev'), findsOneWidget);
       expect(find.text('Kotak OCR'), findsOneWidget);
-      expect(find.text('Sensor Privasi'), findsOneWidget);
       expect(notes, ['OCR Selesai']);
     });
   });

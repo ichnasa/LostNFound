@@ -15,6 +15,13 @@ abstract class ReportService {
   Future<ReportModel> fetchDetail(int id);
   Future<List<ReportModel>> fetchMatches(int id);
   Future<ReportModel> updateStatus(int id, String status);
+  Future<ReportModel> updateReport(
+    int id, {
+    required String title,
+    required String category,
+    required String location,
+    String? description,
+  });
   Future<void> deleteReport(int id);
   Future<void> submitClaim(int reportId, String proof);
   Future<List<ClaimModel>> fetchClaims(int reportId);
@@ -86,6 +93,26 @@ class HttpReportService implements ReportService {
   @override
   Future<ReportModel> updateStatus(int id, String status) async {
     final body = await api.put('/reports/$id', data: {'status': status});
+    return ReportModel.fromJson(_asMap(_data(body)));
+  }
+
+  @override
+  Future<ReportModel> updateReport(
+    int id, {
+    required String title,
+    required String category,
+    required String location,
+    String? description,
+  }) async {
+    final body = await api.put(
+      '/reports/$id',
+      data: {
+        'title': title.trim(),
+        'category': category,
+        'location': location.trim(),
+        'description': description?.trim() ?? '',
+      },
+    );
     return ReportModel.fromJson(_asMap(_data(body)));
   }
 
@@ -219,6 +246,25 @@ class FakeReportService implements ReportService {
   }
 
   @override
+  Future<ReportModel> updateReport(
+    int id, {
+    required String title,
+    required String category,
+    required String location,
+    String? description,
+  }) async {
+    final index = _items.indexWhere((report) => report.id == id);
+    if (index < 0) throw Exception('Laporan tidak ditemukan.');
+    _items[index] = _items[index].copyWith(
+      title: title.trim(),
+      category: category,
+      location: location.trim(),
+      description: description?.trim(),
+    );
+    return _items[index];
+  }
+
+  @override
   Future<void> deleteReport(int id) async {
     _items.removeWhere((report) => report.id == id);
   }
@@ -240,6 +286,10 @@ class FakeReportService implements ReportService {
       claimerName: 'Budi Dev',
       claimerNim: '2311016210001',
     ));
+    final idx = _items.indexWhere((r) => r.id == reportId);
+    if (idx >= 0) {
+      _items[idx] = _items[idx].copyWith(myClaimStatus: 'pending');
+    }
   }
 
   @override
